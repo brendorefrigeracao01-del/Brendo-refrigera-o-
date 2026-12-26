@@ -40,12 +40,7 @@
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-  function addDaysISO(iso, delta) {
-    const [y, m, d] = iso.split('-').map(Number);
-    const dt = new Date(y, m - 1, d + delta);
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    return `${y}-${m}-${day}`; } function addDaysISO(iso, delta) { const [y, m, d] = iso.split('-').map(Number); const dt = new Date(y, m - 1, d + delta); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
   }
   function startOfWeekISO(iso) {
     const [y, m, d] = iso.split('-').map(Number);
@@ -87,13 +82,12 @@
   function fmtDate(d) {
     if (!d) return '-';
     const [y, m, day] = d.split('-');
-    return day ? `${day}/${m}/${y}` : d;
+    return day ? `${day}/${m}/${y}` : d; } function nowLabel() { return new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } function mapsUrl(addr) { return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
   }
-  function nowLabel() {
-    return new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  }
-  function mapsUrl(addr) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
+  function whatsappUrl(phone, text = '') {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const fone = digits ? (digits.startsWith('55') ? digits : '55' + digits) : '';
+    const query = text ? `?text=${encodeURIComponent(text)}` : ''; return fone ? `https://wa.me/${fone}${query}` : `https://wa.me/${query}`;
   }
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -113,7 +107,7 @@
       'Concluído': 'b-concluido',
       'Cancelado': 'b-cancelado'
     };
-    return `<span class="badge ${map[st] || 'b-orcamento'}">${esc(st)}</span>`;
+    return `<span class="badge ${map[st] \vert{}\vert{} 'b-orcamento'}">${esc(st)}</span>`;
   }
   function statusEventClass(st) {
     if (st === 'Em andamento') return 'st-andamento';
@@ -208,45 +202,7 @@
     db.finance.unshift({
       id: uid(),
       type: 'Saída',
-      desc: `${LABELS_CAT[categoria] || categoria}${kmAtual ? ` · KM ${kmAtual}` : ''}`,
-      value: valor,
-      date: data
-    });
-    saveDB();
-    closeGastoModal();
-    toast('Gasto salvo no Financeiro!');
-    render();
-  });
-
-  // Navigation
-  const sidebar = document.querySelector('.sidebar');
-  document.getElementById('menu').onclick = () => sidebar.classList.toggle('open');
-  document.getElementById('quickOrder').onclick = () => openOrderModal();
-
-  function goToPage(page) {
-    currentPage = page;
-    searchTerm = '';
-    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-    document.getElementById('pageTitle').textContent = titles[currentPage] || 'Painel';
-    sidebar.classList.remove('open');
-    render();
-  }
-
-  document.getElementById('nav').addEventListener('click', e => {
-    const btn = e.target.closest('.nav');
-    if (!btn) return;
-    goToPage(btn.dataset.page);
-  });
-
-  document.getElementById('today').textContent = new Date().toLocaleDateString('pt-BR', {
-    weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
-  });
-
-  // Sincroniza agendamento ligado a uma OS
-  function upsertOrderSchedule(order, date, time) {
-    if (!date) return;
-    const cleanTime = time || '09:00';
-    const title = `${order.code} · ${order.client} (${order.equipment})`;
+      desc: `${LABELS_CAT[categoria] || categoria}${kmAtual ? ` · KM ${kmAtual}` : ''}`, value: valor, date: data }); saveDB(); closeGastoModal(); toast('Gasto salvo no Financeiro!'); render(); });  // Navigation const sidebar = document.querySelector('.sidebar'); document.getElementById('menu').onclick = () => sidebar.classList.toggle('open'); document.getElementById('quickOrder').onclick = () => openOrderModal();  function goToPage(page) { currentPage = page; searchTerm = ''; document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === page)); document.getElementById('pageTitle').textContent = titles[currentPage] \vert{}\vert{} 'Painel'; sidebar.classList.remove('open'); render(); }  document.getElementById('nav').addEventListener('click', e => { const btn = e.target.closest('.nav'); if (!btn) return; goToPage(btn.dataset.page); });  document.getElementById('today').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });  // Sincroniza agendamento ligado a uma OS function upsertOrderSchedule(order, date, time) { if (!date) return; const cleanTime = time \vert{}\vert{} '09:00'; const title = `${order.code} · ${order.client} (${order.equipment})`;
     const existing = db.agenda.find(a => a.orderId === order.id);
     if (existing) {
       existing.title = title;
@@ -274,8 +230,12 @@
     openModal(item ? 'Editar cliente' : 'Novo cliente', `
       <div class="field"><label>Nome *</label><input name="name" required value="${esc(item?.name)}"></div>
       <div class="form-row">
-        <div class="field"><label>WhatsApp / Telefone</label><input name="phone" placeholder="(47) 99999-9999" value="${esc(item?.phone)}"></div>
+        <div class="field"><label>WhatsApp / Telefone</label><input name="phone" id="clientPhone" placeholder="(47) 99999-9999" value="${esc(item?.phone)}"></div>
         <div class="field"><label>Cidade / Bairro</label><input name="city" value="${esc(item?.city)}"></div>
+      </div>
+      <div class="field" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:9px">
+        <span id="clientWppInfo" style="font-size:12px;color:#166534">WhatsApp do cliente</span>
+        <a id="clientWppLink" class="btn-wpp" target="_blank" rel="noopener">💬 Abrir WhatsApp</a>
       </div>
       <div class="field">
         <label>Endereço</label>
@@ -297,6 +257,21 @@
       toast(item ? 'Cliente atualizado!' : 'Cliente cadastrado!');
       render();
     });
+    const clientPhoneEl = document.getElementById('clientPhone');
+    const clientNameEl = modalForm.querySelector('input[name="name"]');
+    const clientWppLink = document.getElementById('clientWppLink');
+    const clientWppInfo = document.getElementById('clientWppInfo');
+    function atualizarLinkWppCliente() {
+      const fone = clientPhoneEl?.value || '';
+      const nome = clientNameEl?.value || '';
+      const msg = `Olá ${nome}! Aqui é da Brendo Refrigeração.`;
+      clientWppLink.href = whatsappUrl(fone, msg);
+      clientWppInfo.textContent = fone ? `WhatsApp: ${fone}` : 'Sem telefone salvo (abre WhatsApp com mensagem pronta)';
+    }
+    atualizarLinkWppCliente();
+    clientPhoneEl?.addEventListener('input', atualizarLinkWppCliente);
+    clientNameEl?.addEventListener('input', atualizarLinkWppCliente);
+
     document.getElementById('clientMapsBtn').onclick = () => {
       const addr = document.getElementById('clientAddr').value.trim();
       if (!addr) return toast('Digite o endereço primeiro.');
@@ -306,15 +281,7 @@
 
   function openOrderModal(item = null) {
     const clientOpts = db.clients.map(c =>
-      `<option value="${esc(c.name)}" ${item?.client === c.name ? 'selected' : ''}>${esc(c.name)}</option>`
-    ).join('');
-    const statuses = ['Orçamento', 'Em andamento', 'Aguardando peça', 'Concluído', 'Cancelado'];
-
-    const linkedAgenda = item ? db.agenda.find(a => a.orderId === item.id) : null;
-    const tempHistory = Array.isArray(item?.history) ? [...item.history] : [];
-    const tempPhotos = Array.isArray(item?.photos) ? [...item.photos] : [];
-
-    openModal(item ? `Editar ${item.code}` : 'Nova ordem de serviço', `
+      `<option value="${esc(c.name)}" ${item?.client === c.name ? 'selected' : ''}>${esc(c.name)}</option>` ).join(''); const statuses = ['Orçamento', 'Em andamento', 'Aguardando peça', 'Concluído', 'Cancelado'];  const linkedAgenda = item ? db.agenda.find(a => a.orderId === item.id) : null; const tempHistory = Array.isArray(item?.history) ? [...item.history] : []; const tempPhotos = Array.isArray(item?.photos) ? [...item.photos] : [];  openModal(item ? `Editar ${item.code}` : 'Nova ordem de serviço', `
       <div class="field">
         <label>Cliente *</label>
         <input list="clientsList" name="client" id="osClient" required placeholder="Digite ou selecione" value="${esc(item?.client)}">
@@ -404,36 +371,9 @@
       if (data.status === 'Concluído' && prevStatus !== 'Concluído' && item.value > 0 && !item.billed) {
         db.finance.unshift({
           id: uid(), type: 'Entrada',
-          desc: `${item.code} · ${item.client} (${item.equipment})`,
-          value: item.value, date: todayISO()
-        });
-        item.billed = true;
-        toast('OS concluída e lançada no Financeiro!');
-      } else {
-        toast(shouldSchedule ? 'OS salva e agendada!' : 'Ordem de serviço salva!');
-      }
-      saveDB(); render();
-    });
-
-    const osClientInput = document.getElementById('osClient');
-    const osWppLink = document.getElementById('osWppLink');
-    const osWppInfo = document.getElementById('osWppInfo');
-
-    function atualizarLinkWppOS() {
-      const nome = (osClientInput.value || '').trim().toLowerCase();
-      const cli = db.clients.find(c => (c.name || '').trim().toLowerCase() === nome);
-      const digits = (cli?.phone || '').replace(/\D/g, '');
-      const fone = digits ? (digits.startsWith('55') ? digits : '55' + digits) : '';
-      const msg = encodeURIComponent(
-        `Olá ${cli?.name || osClientInput.value || ''}! Aqui é da Brendo Refrigeração. Já se passaram 12 meses desde o último atendimento — vamos agendar uma revisão preventiva?`
-      );
-      if (fone) {
-        osWppLink.href = `https://wa.me/${fone}?text=${msg}`;
-        osWppInfo.textContent = `WhatsApp: ${cli.phone}`;
-      } else {
-        osWppLink.href = `https://wa.me/?text=${msg}`;
-        osWppInfo.textContent = 'Sem telefone salvo no cadastro (abre WhatsApp com mensagem pronta)';
-      }
+          desc: `${item.code} ·${item.client} (${item.equipment})`, value: item.value, date: todayISO() }); item.billed = true; toast('OS concluída e lançada no Financeiro!'); } else { toast(shouldSchedule ? 'OS salva e agendada!' : 'Ordem de serviço salva!'); } saveDB(); render(); });  const osClientInput = document.getElementById('osClient'); const osWppLink = document.getElementById('osWppLink'); const osWppInfo = document.getElementById('osWppInfo');  function atualizarLinkWppOS() { const nome = (osClientInput.value \vert{}\vert{} '').trim().toLowerCase(); const cli = db.clients.find(c => (c.name \vert{}\vert{} '').trim().toLowerCase() === nome); const msg = `Olá ${cli?.name || osClientInput.value || ''}! Aqui é da Brendo Refrigeração. Já se passaram 12 meses desde o último atendimento — vamos agendar uma revisão preventiva?`;
+      osWppLink.href = whatsappUrl(cli?.phone, msg);
+      osWppInfo.textContent = cli?.phone ? `WhatsApp: ${cli.phone}` : 'Sem telefone salvo no cadastro (abre WhatsApp com mensagem pronta)';
     }
     atualizarLinkWppOS();
     osClientInput.addEventListener('input', atualizarLinkWppOS);
@@ -520,32 +460,13 @@
       photoGridEl.querySelectorAll('[data-view]').forEach(img => {
         img.onclick = () => {
           const w = window.open('');
-          if (w) w.document.write(`<img src="${img.src}" style="max-width:100%;height:auto">`);
-        };
-      });
-    }
-    drawPhotos();
-
-    document.getElementById('osPhotoInput').onchange = async e => {
-      const files = Array.from(e.target.files || []);
-      for (const f of files) {
-        try {
-          const dataUrl = await compressImage(f);
-          tempPhotos.push(dataUrl);
-        } catch {
-          toast('Não foi possível ler uma das fotos.');
-        }
-      }
-      e.target.value = '';
-      drawPhotos();
-    };
-  }
-
-  function openAgendaModal(item = null, presetDate = null, presetTime = null, presetClient = null) {
-    const locDefault = presetClient ? [presetClient.address, presetClient.city].filter(Boolean).join(', ') : '';
-    const titleDefault = presetClient ? `Visita · ${presetClient.name}` : '';
+          if (w) w.document.write(`<img src="${img.src}" style="max-width:100\%;height:auto">`); }; }); } drawPhotos();  document.getElementById('osPhotoInput').onchange = async e => { const files = Array.from(e.target.files \vert{}\vert{} []); for (const f of files) { try { const dataUrl = await compressImage(f); tempPhotos.push(dataUrl); } catch { toast('Não foi possível ler uma das fotos.'); } } e.target.value = ''; drawPhotos(); }; }  function openAgendaModal(item = null, presetDate = null, presetTime = null, presetClient = null) { const locDefault = presetClient ? [presetClient.address, presetClient.city].filter(Boolean).join(', ') : ''; const titleDefault = presetClient ? `Visita · ${presetClient.name}` : '';
     openModal(item ? 'Editar agendamento' : 'Novo agendamento', `
       <div class="field"><label>Título / Visita *</label><input name="title" required placeholder="Ex.: Visita técnica - João" value="${esc(item?.title || titleDefault)}"></div>
+      <div class="field" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:9px">
+        <span id="agWppInfo" style="font-size:12px;color:#166534">WhatsApp do cliente</span>
+        <a id="agWppLink" class="btn-wpp" target="_blank" rel="noopener">💬 Abrir WhatsApp</a>
+      </div>
       <div class="form-row">
         <div class="field"><label>Data *</label><input name="date" type="date" required value="${esc(item?.date || presetDate || calAnchor)}"></div>
         <div class="field"><label>Horário</label><input name="time" type="time" value="${esc(item?.time || presetTime || '09:00')}"></div>
@@ -564,6 +485,19 @@
       db.agenda.sort((a,b) => (a.date + (a.time||'')).localeCompare(b.date + (b.time||'')));
       saveDB(); toast('Agendamento salvo!'); render();
     });
+    const agWppLink = document.getElementById('agWppLink');
+    const agWppInfo = document.getElementById('agWppInfo');
+    const titleInput = modalForm.querySelector('input[name="title"]');
+    function atualizarLinkWppAgenda() {
+      const textoTitulo = (titleInput?.value || '').toLowerCase();
+      const cli = presetClient || db.clients.find(c => c.name && textoTitulo.includes(c.name.trim().toLowerCase()));
+      const msg = `Olá ${cli?.name || ''}! Aqui é da Brendo Refrigeração. Confirmando nossa visita agendada.`;
+      agWppLink.href = whatsappUrl(cli?.phone, msg);
+      agWppInfo.textContent = cli?.phone ? `WhatsApp: ${cli.phone}` : 'Sem telefone vinculado (abre WhatsApp com mensagem pronta)';
+    }
+    atualizarLinkWppAgenda();
+    titleInput?.addEventListener('input', atualizarLinkWppAgenda);
+
     document.getElementById('agMapsBtn').onclick = () => {
       const addr = document.getElementById('agAddr').value.trim();
       if (!addr) return toast('Digite o endereço primeiro.');
@@ -625,515 +559,4 @@
     const todayItems = db.agenda.filter(a => a.date === todayISO());
 
     app.innerHTML = `
-      <div class="stats">
-        <div class="stat green"><small>Saldo em caixa</small><b>${brl(fin.balance)}</b></div>
-        <div class="stat blue"><small>OS em aberto</small><b>${openOrders.length}</b></div>
-        <div class="stat"><small>Visitas hoje</small><b>${todayItems.length}</b></div>
-        <div class="stat amber"><small>Itens com estoque baixo</small><b>${lowStock.length}</b></div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h3>Últimas Ordens de Serviço</h3><button class="secondary" id="goOrders">Ver todas</button></div>
-        ${db.orders.length ? `<div class="table-wrap"><table>
-          <thead><tr><th>Código</th><th>Cliente</th><th>Serviço</th><th>Status</th><th>Valor</th></tr></thead>
-          <tbody>${db.orders.slice(0,5).map(o => `<tr>
-            <td><b>${esc(o.code)}</b></td><td>${esc(o.client)}</td><td>${esc(o.equipment)}</td>
-            <td>${statusBadge(o.status)}</td><td>${brl(o.value)}</td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : `<div class="empty">Nenhuma ordem cadastrada ainda. Toque em <b>＋ Nova ordem</b> lá em cima para começar!</div>`}
-      </div>
-      <div class="card">
-        <div class="card-head"><h3>Agenda de hoje (${fmtDate(todayISO())})</h3><button class="secondary" id="goAgenda">Abrir Google Agenda</button></div>
-        ${todayItems.length ? todayItems.map(a => `
-          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
-            <div><b>${esc(a.title)}</b><br><small style="color:var(--muted)">${esc(a.location || 'Sem local')}</small></div>
-            <div style="text-align:right;font-size:13px"><b>${esc(a.time || '-')}</b></div>
-          </div>`).join('') : `<div class="empty">Nenhum compromisso hoje.</div>`}
-      </div>
-      <div class="card">
-        <div class="card-head"><h3>Backup de segurança</h3></div>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Seus dados (incluindo fotos e histórico) ficam salvos neste aparelho. Baixe uma cópia quando quiser.</p>
-        <div class="toolbar">
-          <button class="secondary" id="exportBtn">⬇ Baixar backup (.json)</button>
-          <button class="secondary" id="importBtn">⬆ Restaurar backup</button>
-          <input type="file" id="importFile" accept=".json" style="display:none">
-        </div>
-      </div>`;
-    document.getElementById('goOrders').onclick = () => goToPage('orders');
-    document.getElementById('goAgenda').onclick = () => goToPage('agenda');
-    document.getElementById('exportBtn').onclick = () => {
-      const payload = { ...db, gastosRapidos: loadGastos() };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `backup-brendo-${todayISO()}.json`;
-      a.click();
-      toast('Backup baixado!');
-    };
-    document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
-    document.getElementById('importFile').onchange = e => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        try {
-          const parsed = JSON.parse(r.result);
-          db = { ...defaultData, ...parsed };
-          if (Array.isArray(parsed.gastosRapidos)) saveGastos(parsed.gastosRapidos);
-          saveDB(); render(); toast('Backup restaurado!');
-        } catch { toast('Arquivo inválido.'); }
-      };
-      r.readAsText(f);
-    };
-  }
-
-  function renderClients() {
-    const q = searchTerm.toLowerCase();
-    const list = db.clients.filter(c => (c.name + ' ' + (c.phone||'') + ' ' + (c.city||'')).toLowerCase().includes(q));
-    app.innerHTML = `<div class="card">
-      <div class="card-head"><h3>Clientes (${list.length})</h3>
-        <div class="toolbar">
-          <input class="search" id="searchBox" placeholder="Buscar cliente..." value="${esc(searchTerm)}">
-          <button class="primary" id="addBtn">＋ Novo cliente</button>
-        </div>
-      </div>
-      ${list.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Nome</th><th>Telefone</th><th>Cidade</th><th>Ações</th></tr></thead>
-        <tbody>${list.map(c => `<tr>
-          <td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.address)}</small></td>
-          <td>${esc(c.phone || '-')}</td><td>${esc(c.city || '-')}</td>
-          <td style="white-space:nowrap">
-            <button class="btn-agendar-cliente" data-sched="${c.id}">📅 Agendar</button>
-            ${c.address ? `<a class="btn-sm maps" href="${mapsUrl([c.address, c.city].filter(Boolean).join(', '))}" target="_blank">📍 Maps</a> ` : ''}
-            <button class="btn-sm" data-edit="${c.id}">Editar</button>
-            <button class="btn-sm danger" data-del="${c.id}">Excluir</button>
-          </td>
-        </tr>`).join('')}</tbody>
-      </table></div>` : `<div class="empty">Nenhum cliente encontrado.</div>`}
-    </div>`;
-    bindSearch();
-    document.getElementById('addBtn').onclick = () => openClientModal();
-    app.querySelectorAll('[data-sched]').forEach(b => b.onclick = () => {
-      const cli = db.clients.find(x => x.id === b.dataset.sched);
-      if (!cli) return;
-      goToPage('agenda');
-      openAgendaModal(null, calAnchor, '09:00', cli);
-    });
-    app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openClientModal(db.clients.find(x => x.id === b.dataset.edit)));
-    app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      if (confirm('Excluir este cliente?')) { db.clients = db.clients.filter(x => x.id !== b.dataset.del); saveDB(); render(); toast('Cliente removido.'); }
-    });
-  }
-
-  function renderOrders() {
-    const q = searchTerm.toLowerCase();
-    const list = db.orders.filter(o => (o.code + ' ' + o.client + ' ' + o.equipment + ' ' + o.status + ' ' + (o.address||'')).toLowerCase().includes(q));
-    app.innerHTML = `<div class="card">
-      <div class="card-head"><h3>Ordens de serviço (${list.length})</h3>
-        <div class="toolbar">
-          <input class="search" id="searchBox" placeholder="Buscar OS, cliente ou endereço..." value="${esc(searchTerm)}">
-          <button class="primary" id="addBtn">＋ Nova OS</button>
-        </div>
-      </div>
-      ${list.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Código</th><th>Cliente / Endereço</th><th>Serviço</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead>
-        <tbody>${list.map(o => {
-          const histCount = Array.isArray(o.history) ? o.history.length : 0;
-          const photoCount = Array.isArray(o.photos) ? o.photos.length : 0;
-          const sched = db.agenda.find(a => a.orderId === o.id);
-          return `<tr>
-            <td><b>${esc(o.code)}</b><br><small style="color:var(--muted)">${fmtDate(o.date)}</small></td>
-            <td>
-              <b>${esc(o.client)}</b>
-              ${o.address ? `<br><a href="${mapsUrl(o.address)}" target="_blank" style="font-size:12px;color:var(--primary-dark);text-decoration:none">📍 ${esc(o.address)}</a>` : ''}
-            </td>
-            <td>
-              ${esc(o.equipment)}
-              <br><small style="color:var(--muted)">📝 ${histCount} reg. · 📷 ${photoCount} foto(s)${sched ? ` · 📅 ${fmtDate(sched.date)} ${esc(sched.time)}` : ''}</small>
-            </td>
-            <td>${statusBadge(o.status)}</td>
-            <td>${brl(o.value)}</td>
-            <td style="white-space:nowrap">
-              <button class="btn-sm" data-edit="${o.id}">Abrir / Editar</button>
-              <button class="btn-sm danger" data-del="${o.id}">Excluir</button>
-            </td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table></div>` : `<div class="empty">Nenhuma ordem de serviço cadastrada.</div>`}
-    </div>`;
-    bindSearch();
-    document.getElementById('addBtn').onclick = () => openOrderModal();
-    app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openOrderModal(db.orders.find(x => x.id === b.dataset.edit)));
-    app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      if (confirm('Excluir esta OS?')) {
-        db.agenda = db.agenda.filter(a => a.orderId !== b.dataset.del);
-        db.orders = db.orders.filter(x => x.id !== b.dataset.del);
-        saveDB(); render(); toast('OS excluída.');
-      }
-    });
-  }
-
-  function renderAgenda() {
-    const startHour = 6;
-    const endHour = 21;
-    const slotH = 56;
-    const totalH = (endHour - startHour + 1) * slotH;
-    const today = todayISO();
-
-    const days = calView === 'day'
-      ? [calAnchor]
-      : Array.from({ length: 7 }, (_, i) => addDaysISO(startOfWeekISO(calAnchor), i));
-
-    const headerLabel = calView === 'day'
-      ? parseDateLocal(calAnchor).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
-      : `${fmtDate(days[0])} – ${fmtDate(days[6])}`;
-
-    const hoursHtml = Array.from({ length: endHour - startHour + 1 }, (_, i) => {
-      const h = startHour + i;
-      return `<div class="gcal-time-slot">${String(h).padStart(2, '0')}:00</div>`;
-    }).join('');
-
-    const now = new Date();
-    const nowMin = (now.getHours() - startHour) * 60 + now.getMinutes();
-    const nowTop = (nowMin / 60) * slotH;
-
-    const colsHtml = days.map(dayISO => {
-      const isToday = dayISO === today;
-      const items = db.agenda.filter(a => a.date === dayISO);
-      const eventsHtml = items.map(a => {
-        const [hh = 9, mm = 0] = (a.time || '09:00').split(':').map(Number);
-        const startMin = (hh - startHour) * 60 + mm;
-        const top = Math.max(0, (startMin / 60) * slotH);
-        const height = Math.max(34, slotH * 0.9);
-        const linkedOrder = a.orderId ? db.orders.find(o => o.id === a.orderId) : null;
-        const stClass = a.done ? 'done' : (linkedOrder ? statusEventClass(linkedOrder.status) : '');
-        return `
-          <button type="button" class="gcal-event ${stClass}" style="top:${top}px;height:${height}px" data-ev="${a.id}">
-            <b>${esc(a.time || '')} · ${esc(a.title)}</b>
-            ${a.location ? `<small>📍 ${esc(a.location)}</small>` : ''}
-          </button>`;
-      }).join('');
-
-      const nowLine = (isToday && nowMin >= 0 && nowMin <= (endHour - startHour + 1) * 60)
-        ? `<div class="gcal-now" style="top:${nowTop}px"></div>` : '';
-
-      return `<div class="gcal-col ${isToday ? 'today-col' : ''}" style="height:${totalH}px" data-day="${dayISO}">${nowLine}${eventsHtml}</div>`;
-    }).join('');
-
-    const headDaysHtml = days.map(dayISO => {
-      const dt = parseDateLocal(dayISO);
-      const wd = dt.toLocaleDateString('pt-BR', { weekday: 'short' });
-      const isToday = dayISO === today;
-      return `<div class="gcal-day-col-head ${isToday ? 'today' : ''}">
-        <small>${esc(wd)}</small>
-        <b>${dt.getDate()}</b>
-      </div>`;
-    }).join('');
-
-    const gridTemplate = calView === 'day' ? '64px 1fr' : '64px repeat(7, minmax(110px, 1fr))';
-    const colsTemplate = calView === 'day' ? '1fr' : 'repeat(7, minmax(110px, 1fr))';
-
-    app.innerHTML = `
-      <div class="card">
-        <div class="gcal-top">
-          <div class="gcal-nav">
-            <button class="secondary" id="calToday">Hoje</button>
-            <button class="btn-sm" id="calPrev">‹</button>
-            <button class="btn-sm" id="calNext">›</button>
-            <span class="gcal-title">${esc(headerLabel)}</span>
-          </div>
-          <div class="toolbar">
-            <div class="seg">
-              <button type="button" class="${calView === 'day' ? 'active' : ''}" id="viewDay">Dia</button>
-              <button type="button" class="${calView === 'week' ? 'active' : ''}" id="viewWeek">Semana</button>
-            </div>
-            <button class="primary" id="addBtn">＋ Agendar</button>
-          </div>
-        </div>
-
-        <div class="gcal-wrap">
-          <div class="gcal-grid ${calView === 'day' ? 'day-mode' : ''}">
-            <div class="gcal-head" style="grid-template-columns:${gridTemplate}">
-              <div class="gcal-corner">GMT-3</div>
-              ${headDaysHtml}
-            </div>
-            <div class="gcal-body" style="grid-template-columns:${gridTemplate}">
-              <div class="gcal-times">${hoursHtml}</div>
-              <div class="gcal-cols" style="grid-template-columns:${colsTemplate}">${colsHtml}</div>
-            </div>
-          </div>
-        </div>
-      </div>`;
-
-    const step = calView === 'day' ? 1 : 7;
-    document.getElementById('calToday').onclick = () => { calAnchor = todayISO(); renderAgenda(); };
-    document.getElementById('calPrev').onclick = () => { calAnchor = addDaysISO(calAnchor, -step); renderAgenda(); };
-    document.getElementById('calNext').onclick = () => { calAnchor = addDaysISO(calAnchor, step); renderAgenda(); };
-    document.getElementById('viewDay').onclick = () => { calView = 'day'; renderAgenda(); };
-    document.getElementById('viewWeek').onclick = () => { calView = 'week'; renderAgenda(); };
-    document.getElementById('addBtn').onclick = () => openAgendaModal(null, calAnchor, '09:00');
-
-    app.querySelectorAll('.gcal-event').forEach(btn => {
-      btn.onclick = e => {
-        e.stopPropagation();
-        const ev = db.agenda.find(a => a.id === btn.dataset.ev);
-        if (!ev) return;
-        if (ev.orderId) {
-          const order = db.orders.find(o => o.id === ev.orderId);
-          if (order) return openOrderModal(order);
-        }
-        openAgendaModal(ev);
-      };
-    });
-
-    app.querySelectorAll('.gcal-col').forEach(col => {
-      col.onclick = e => {
-        if (e.target.closest('.gcal-event')) return;
-        const rect = col.getBoundingClientRect();
-        const offsetY = Math.max(0, e.clientY - rect.top);
-        const hour = Math.min(endHour, startHour + Math.floor(offsetY / slotH));
-        const timeStr = `${String(hour).padStart(2, '0')}:00`;
-        openAgendaModal(null, col.dataset.day, timeStr);
-      };
-    });
-  }
-
-  function renderFinance() {
-    const fin = calcFinance();
-    const gastos = loadGastos();
-    const porCat = { gasolina: 0, pecas: 0, alimentacao: 0, reparo_frota: 0 };
-    let totalGastos = 0;
-    gastos.forEach(g => {
-      const v = Number(g.valor) || 0;
-      totalGastos += v;
-      if (porCat[g.categoria] !== undefined) porCat[g.categoria] += v;
-    });
-
-    app.innerHTML = `
-      <div class="gasto-atalhos">
-        <button type="button" class="gasto-btn" data-gasto="gasolina">＋ Gasolina</button>
-        <button type="button" class="gasto-btn" data-gasto="pecas">＋ Peças</button>
-        <button type="button" class="gasto-btn" data-gasto="alimentacao">＋ Alimentação</button>
-        <button type="button" class="gasto-btn" data-gasto="reparo_frota">＋ Reparos em veículo de frota</button>
-      </div>
-      <div class="stats">
-        <div class="stat green"><small>Entradas</small><b>${brl(fin.inSum)}</b></div>
-        <div class="stat amber"><small>Saídas</small><b>${brl(fin.outSum)}</b></div>
-        <div class="stat blue"><small>Saldo</small><b>${brl(fin.balance)}</b></div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h3>Onde estou gastando (${brl(totalGastos)})</h3></div>
-        <div class="gasto-grid">
-          <div><span>Gasolina</span><strong>${brl(porCat.gasolina)}</strong></div>
-          <div><span>Peças</span><strong>${brl(porCat.pecas)}</strong></div>
-          <div><span>Alimentação</span><strong>${brl(porCat.alimentacao)}</strong></div>
-          <div><span>Reparos de frota</span><strong>${brl(porCat.reparo_frota)}</strong></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h3>Lançamentos</h3>
-          <div class="toolbar">
-            <button class="primary" id="addIn">＋ Entrada</button>
-            <button class="secondary" id="addOut">－ Saída</button>
-          </div>
-        </div>
-        ${db.finance.length ? `<div class="table-wrap"><table>
-          <thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th></th></tr></thead>
-          <tbody>${db.finance.map(f => `<tr>
-            <td>${fmtDate(f.date)}</td><td>${esc(f.desc)}</td>
-            <td><span class="badge ${f.type === 'Entrada' ? 'b-entrada' : 'b-saida'}">${esc(f.type)}</span></td>
-            <td><b>${brl(f.value)}</b></td>
-            <td><button class="btn-sm danger" data-del="${f.id}">Excluir</button></td>
-          </tr>`).join('')}</tbody>
-        </table></div>` : `<div class="empty">Nenhum lançamento financeiro ainda.</div>`}
-      </div>`;
-
-    app.querySelectorAll('[data-gasto]').forEach(btn => {
-      btn.onclick = () => openGastoModal(btn.dataset.gasto);
-    });
-    document.getElementById('addIn').onclick = () => openFinanceModal('Entrada');
-    document.getElementById('addOut').onclick = () => openFinanceModal('Saída');
-    app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      if (confirm('Excluir lançamento?')) { db.finance = db.finance.filter(x => x.id !== b.dataset.del); saveDB(); render(); }
-    });
-  }
-
-  function renderStock() {
-    app.innerHTML = `<div class="card">
-      <div class="card-head"><h3>Estoque de peças e materiais (${db.stock.length})</h3>
-        <button class="primary" id="addBtn">＋ Novo item</button>
-      </div>
-      ${db.stock.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Material</th><th>Qtd.</th><th>Status</th><th>Custo unit.</th><th>Ações</th></tr></thead>
-        <tbody>${db.stock.map(s => {
-          const low = s.qty <= s.min;
-          return `<tr>
-            <td><b>${esc(s.name)}</b></td>
-            <td><button class="btn-sm" data-dec="${s.id}">-</button> <b>${s.qty}</b> ${esc(s.unit)} <button class="btn-sm" data-inc="${s.id}">+</button></td>
-            <td><span class="badge ${low ? 'b-baixo' : 'b-normal'}">${low ? 'Baixo' : 'OK'}</span></td>
-            <td>${brl(s.cost)}</td>
-            <td><button class="btn-sm" data-edit="${s.id}">Editar</button> <button class="btn-sm danger" data-del="${s.id}">Excluir</button></td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table></div>` : `<div class="empty">Nenhum material cadastrado no estoque.</div>`}
-    </div>`;
-    document.getElementById('addBtn').onclick = () => openStockModal();
-    app.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const it = db.stock.find(x => x.id === b.dataset.inc); it.qty++; saveDB(); render(); });
-    app.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const it = db.stock.find(x => x.id === b.dataset.dec); it.qty = Math.max(0, it.qty-1); saveDB(); render(); });
-    app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openStockModal(db.stock.find(x => x.id === b.dataset.edit)));
-    app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      if (confirm('Excluir item?')) { db.stock = db.stock.filter(x => x.id !== b.dataset.del); saveDB(); render(); }
-    });
-  }
-
-  function renderAssistant() {
-    app.innerHTML = `<div class="card">
-      <div class="card-head"><h3>Assistente rápido da Brendo Refrigeração</h3></div>
-      <div class="chips">
-        <button class="btn-sm" data-q="resumo">Resumo da empresa</button>
-        <button class="btn-sm" data-q="estoque">O que está em falta?</button>
-        <button class="btn-sm" data-q="os">Ordens em aberto</button>
-        <button class="btn-sm" data-q="dica">Dica de cobrança</button>
-      </div>
-      <div class="chat-box" id="chatBox">
-        <div class="msg bot">Olá! Posso resumir seu caixa, listar OS em aberto, avisar peças em falta ou sugerir mensagens para clientes. Toque em um botão acima ou pergunte abaixo.</div>
-      </div>
-      <form id="chatForm" style="display:flex;gap:8px">
-        <input id="chatInput" placeholder="Pergunte sobre caixa, OS, estoque..." style="flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:9px">
-        <button class="primary" type="submit">Enviar</button>
-      </form>
-    </div>`;
-    const box = document.getElementById('chatBox');
-    function reply(q) {
-      const text = q.toLowerCase();
-      let ans = 'Posso consultar seu <b>resumo financeiro</b>, <b>OS em aberto</b> ou <b>estoque baixo</b>. Tente perguntar: "como está meu caixa?"';
-      const fin = calcFinance();
-      const open = db.orders.filter(o => !['Concluído','Cancelado'].includes(o.status));
-      const low = db.stock.filter(s => s.qty <= s.min);
-      if (text.includes('resumo') || text.includes('caixa') || text.includes('financ')) {
-        ans = `📊 <b>Resumo atual:</b><br>• Entradas: ${brl(fin.inSum)}<br>• Saídas: ${brl(fin.outSum)}<br>• Saldo: <b>${brl(fin.balance)}</b><br>• Clientes: ${db.clients.length} | OS abertas: ${open.length}`;
-      } else if (text.includes('estoque') || text.includes('falta') || text.includes('peça')) {
-        ans = low.length ? `⚠️ <b>Itens em baixa:</b><br>` + low.map(s => `• ${esc(s.name)} (${s.qty} ${esc(s.unit)})`).join('<br>') : '✅ Tudo certo! Nenhum item abaixo do mínimo no estoque.';
-      } else if (text.includes('os') || text.includes('ordem') || text.includes('aberto')) {
-        ans = open.length ? `🛠️ <b>OS em aberto (${open.length}):</b><br>` + open.slice(0,8).map(o => `• ${esc(o.code)} - ${esc(o.client)} (${esc(o.status)})`).join('<br>') : '✅ Nenhuma ordem de serviço pendente.';
-      } else if (text.includes('dica') || text.includes('cobran') || text.includes('whatsapp')) {
-        ans = `💬 <b>Modelo de mensagem:</b><br>"Olá! Aqui é da Brendo Refrigeração. O serviço no seu equipamento foi concluído. Qualquer dúvida estou à disposição. Segue o valor combinado para pagamento via Pix."`;
-      }
-      box.innerHTML += `<div class="msg user">${esc(q)}</div><div class="msg bot">${ans}</div>`;
-      box.scrollTop = box.scrollHeight;
-    }
-    app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => reply(b.textContent));
-    document.getElementById('chatForm').onsubmit = e => {
-      e.preventDefault();
-      const inp = document.getElementById('chatInput');
-      if (!inp.value.trim()) return;
-      reply(inp.value.trim());
-      inp.value = '';
-    };
-  }
-
-  function bindSearch() {
-    const sb = document.getElementById('searchBox');
-    if (sb) sb.oninput = e => { searchTerm = e.target.value; render(); const n = document.getElementById('searchBox'); if (n) { n.focus(); n.setSelectionRange(searchTerm.length, searchTerm.length); } };
-  }
-
-  // --- Barra de notificações: retorno 12 meses -> OS -> WhatsApp ---
-  function diasDesdeISO(isoDate) {
-    if (!isoDate) return null;
-    const [y, m, d] = isoDate.split('-').map(Number);
-    if (!y || !m || !d) return null;
-    const dt = new Date(y, m - 1, d);
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    return Math.floor((hoje - dt) / 86400000);
-  }
-
-  function listarRetornos12Meses() {
-    const porCliente = new Map();
-
-    (db.orders || []).forEach(o => {
-      if (!o.client || !o.date) return;
-      const chave = o.client.trim().toLowerCase();
-      const atual = porCliente.get(chave);
-      if (!atual || o.date > atual.date) {
-        porCliente.set(chave, { name: o.client.trim(), date: o.date, order: o });
-      }
-    });
-
-    const pendentes = [];
-    porCliente.forEach(item => {
-      const dias = diasDesdeISO(item.date);
-      if (dias !== null && dias >= 365) {
-        pendentes.push({ ...item, dias });
-      }
-    });
-
-    return pendentes.sort((a, b) => b.dias - a.dias);
-  }
-
-  function abrirOSDoRetorno(item) {
-    goToPage('orders');
-    const orderExistente = item.order || db.orders.find(o => (o.client || '').trim().toLowerCase() === item.name.toLowerCase());
-    if (orderExistente) {
-      openOrderModal(orderExistente);
-      return;
-    }
-    const cli = db.clients.find(c => (c.name || '').trim().toLowerCase() === item.name.toLowerCase());
-    openOrderModal({
-      id: uid(),
-      code: 'OS-' + String(db.orders.length + 101),
-      client: item.name,
-      address: cli ? [cli.address, cli.city].filter(Boolean).join(', ') : '',
-      equipment: 'Revisão preventiva 12 meses',
-      problem: 'Retorno automático após 12 meses do último atendimento.',
-      value: 0,
-      status: 'Orçamento',
-      date: todayISO(),
-      history: [],
-      photos: []
-    });
-  }
-
-  function renderNotifBar() {
-    const bar = document.getElementById('notif-bar');
-    if (!bar) return;
-
-    const pendentes = listarRetornos12Meses();
-    if (!pendentes.length) {
-      bar.classList.add('oculto');
-      bar.innerHTML = '';
-      return;
-    }
-
-    const primeiro = pendentes[0];
-    const extra = pendentes.length > 1 ? ` (+${pendentes.length - 1} cliente(s))` : '';
-
-    bar.classList.remove('oculto');
-    bar.innerHTML = `
-      <div>
-        🔔 <b>Retorno de 12 meses:</b> ${esc(primeiro.name)} (${primeiro.dias} dias desde ${fmtDate(primeiro.date)})${extra}
-      </div>
-      <div class="notif-bar-actions">
-        <button type="button" class="btn-sm ok" id="btnNotifAbrirOS">Abrir OS</button>
-        <button type="button" class="btn-sm" id="btnNotifFechar">✕</button>
-      </div>
-    `;
-
-    document.getElementById('btnNotifAbrirOS').onclick = () => abrirOSDoRetorno(primeiro);
-    document.getElementById('btnNotifFechar').onclick = () => bar.classList.add('oculto');
-  }
-
-  function render() {
-    const views = {
-      dashboard: renderDashboard,
-      clients: renderClients,
-      orders: renderOrders,
-      agenda: renderAgenda,
-      finance: renderFinance,
-      stock: renderStock,
-      assistant: renderAssistant
-    };
-    (views[currentPage] || renderDashboard)();
-    renderNotifBar();
-  }
-
-  render();
-})();
+      <div class="stats
