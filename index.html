@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a"><link rel="manifest" href="manifest.json">
+<title>Brendo Refrigeração | Gestão</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><div class="logo">BR</div><div><b>Brendo Refrigeração</b><small>Gestão Inteligente</small></div></div>
+  <nav id="nav">
+    <button class="nav active" data-page="dashboard">▦ <span>Painel</span></button>
+    <button class="nav" data-page="clients">♙ <span>Clientes</span></button>
+    <button class="nav" data-page="orders">▤ <span>Ordens de serviço</span></button>
+    <button class="nav" data-page="agenda">▦ <span>Agenda</span></button>
+    <button class="nav" data-page="finance">R$ <span>Financeiro</span></button>
+    <button class="nav" data-page="stock">▣ <span>Estoque</span></button>
+    <button class="nav" data-page="assistant">✧ <span>Assistente IA</span></button>
+  </nav>
+  <div class="sidefoot">Versão inicial • Seus dados ficam neste dispositivo</div>
+</aside>
+<main>
+<header><button id="menu" class="mobile-menu">☰</button><div><small id="today"></small><h1 id="pageTitle">Painel</h1></div><button class="primary" id="quickOrder">＋ Nova ordem</button></header>
+<section id="app"></section>
+<footer>Brendo Refrigeração · Sistema de gestão</footer>
+</main>
+<div id="modal" class="modal hidden"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="closeModal">✕</button></div><form id="modalForm"></form></div></div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body></html>
