@@ -320,6 +320,10 @@
         <input list="clientsList" name="client" id="osClient" required placeholder="Digite ou selecione" value="${esc(item?.client)}">
         <datalist id="clientsList">${clientOpts}</datalist>
       </div>
+      <div class="field" id="osWppBox" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:9px">
+        <span id="osWppInfo" style="font-size:12px;color:#166534">WhatsApp do cliente</span>
+        <a id="osWppLink" class="btn-wpp" target="_blank" rel="noopener">💬 Abrir WhatsApp</a>
+      </div>
       <div class="field">
         <label>Endereço do serviço (abre no Google Maps)</label>
         <div class="addr-row">
@@ -384,10 +388,12 @@
         photos: tempPhotos
       };
 
-      if (item) {
-        Object.assign(item, orderPayload);
+      const existingIdx = item ? db.orders.findIndex(o => o.id === item.id) : -1;
+      if (existingIdx >= 0) {
+        Object.assign(db.orders[existingIdx], orderPayload);
+        item = db.orders[existingIdx];
       } else {
-        item = { id: uid(), code: 'OS-' + String(db.orders.length + 101), ...orderPayload };
+        item = { id: item?.id || uid(), code: item?.code || ('OS-' + String(db.orders.length + 101)), ...orderPayload };
         db.orders.unshift(item);
       }
 
@@ -408,6 +414,30 @@
       }
       saveDB(); render();
     });
+
+    const osClientInput = document.getElementById('osClient');
+    const osWppLink = document.getElementById('osWppLink');
+    const osWppInfo = document.getElementById('osWppInfo');
+
+    function atualizarLinkWppOS() {
+      const nome = (osClientInput.value || '').trim().toLowerCase();
+      const cli = db.clients.find(c => (c.name || '').trim().toLowerCase() === nome);
+      const digits = (cli?.phone || '').replace(/\D/g, '');
+      const fone = digits ? (digits.startsWith('55') ? digits : '55' + digits) : '';
+      const msg = encodeURIComponent(
+        `Olá ${cli?.name || osClientInput.value || ''}! Aqui é da Brendo Refrigeração. Já se passaram 12 meses desde o último atendimento — vamos agendar uma revisão preventiva?`
+      );
+      if (fone) {
+        osWppLink.href = `https://wa.me/${fone}?text=${msg}`;
+        osWppInfo.textContent = `WhatsApp: ${cli.phone}`;
+      } else {
+        osWppLink.href = `https://wa.me/?text=${msg}`;
+        osWppInfo.textContent = 'Sem telefone salvo no cadastro (abre WhatsApp com mensagem pronta)';
+      }
+    }
+    atualizarLinkWppOS();
+    osClientInput.addEventListener('input', atualizarLinkWppOS);
+    osClientInput.addEventListener('change', atualizarLinkWppOS);
 
     const schedFlag = document.createElement('input');
     schedFlag.type = 'hidden';
@@ -436,7 +466,7 @@
       };
     }
 
-    document.getElementById('osClient').addEventListener('change', e => {
+    osClientInput.addEventListener('change', e => {
       const addrInput = document.getElementById('osAddr');
       if (addrInput.value.trim()) return;
       const found = db.clients.find(c => c.name.toLowerCase() === e.target.value.trim().toLowerCase());
@@ -1005,6 +1035,92 @@
     if (sb) sb.oninput = e => { searchTerm = e.target.value; render(); const n = document.getElementById('searchBox'); if (n) { n.focus(); n.setSelectionRange(searchTerm.length, searchTerm.length); } };
   }
 
+  // --- Barra de notificações: retorno 12 meses -> OS -> WhatsApp ---
+  function diasDesdeISO(isoDate) {
+    if (!isoDate) return null;
+    const [y, m, d] = isoDate.split('-').map(Number);
+    if (!y || !m || !d) return null;
+    const dt = new Date(y, m - 1, d);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return Math.floor((hoje - dt) / 86400000);
+  }
+
+  function listarRetornos12Meses() {
+    const porCliente = new Map();
+
+    (db.orders || []).forEach(o => {
+      if (!o.client || !o.date) return;
+      const chave = o.client.trim().toLowerCase();
+      const atual = porCliente.get(chave);
+      if (!atual || o.date > atual.date) {
+        porCliente.set(chave, { name: o.client.trim(), date: o.date, order: o });
+      }
+    });
+
+    const pendentes = [];
+    porCliente.forEach(item => {
+      const dias = diasDesdeISO(item.date);
+      if (dias !== null && dias >= 365) {
+        pendentes.push({ ...item, dias });
+      }
+    });
+
+    return pendentes.sort((a, b) => b.dias - a.dias);
+  }
+
+  function abrirOSDoRetorno(item) {
+    goToPage('orders');
+    const orderExistente = item.order || db.orders.find(o => (o.client || '').trim().toLowerCase() === item.name.toLowerCase());
+    if (orderExistente) {
+      openOrderModal(orderExistente);
+      return;
+    }
+    const cli = db.clients.find(c => (c.name || '').trim().toLowerCase() === item.name.toLowerCase());
+    openOrderModal({
+      id: uid(),
+      code: 'OS-' + String(db.orders.length + 101),
+      client: item.name,
+      address: cli ? [cli.address, cli.city].filter(Boolean).join(', ') : '',
+      equipment: 'Revisão preventiva 12 meses',
+      problem: 'Retorno automático após 12 meses do último atendimento.',
+      value: 0,
+      status: 'Orçamento',
+      date: todayISO(),
+      history: [],
+      photos: []
+    });
+  }
+
+  function renderNotifBar() {
+    const bar = document.getElementById('notif-bar');
+    if (!bar) return;
+
+    const pendentes = listarRetornos12Meses();
+    if (!pendentes.length) {
+      bar.classList.add('oculto');
+      bar.innerHTML = '';
+      return;
+    }
+
+    const primeiro = pendentes[0];
+    const extra = pendentes.length > 1 ? ` (+${pendentes.length - 1} cliente(s))` : '';
+
+    bar.classList.remove('oculto');
+    bar.innerHTML = `
+      <div>
+        🔔 <b>Retorno de 12 meses:</b> ${esc(primeiro.name)} (${primeiro.dias} dias desde ${fmtDate(primeiro.date)})${extra}
+      </div>
+      <div class="notif-bar-actions">
+        <button type="button" class="btn-sm ok" id="btnNotifAbrirOS">Abrir OS</button>
+        <button type="button" class="btn-sm" id="btnNotifFechar">✕</button>
+      </div>
+    `;
+
+    document.getElementById('btnNotifAbrirOS').onclick = () => abrirOSDoRetorno(primeiro);
+    document.getElementById('btnNotifFechar').onclick = () => bar.classList.add('oculto');
+  }
+
   function render() {
     const views = {
       dashboard: renderDashboard,
@@ -1016,6 +1132,7 @@
       assistant: renderAssistant
     };
     (views[currentPage] || renderDashboard)();
+    renderNotifBar();
   }
 
   render();
