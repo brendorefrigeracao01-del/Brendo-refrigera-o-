@@ -1,5 +1,6 @@
 (() => {
   const STORE_KEY = 'brendo_refrigeracao_v1';
+  const GASTOS_KEY = 'br_gastos_frota_v1';
 
   const defaultData = {
     clients: [],
@@ -25,6 +26,13 @@
     finance: 'Financeiro',
     stock: 'Estoque',
     assistant: 'Assistente IA'
+  };
+
+  const LABELS_CAT = {
+    gasolina: 'Gasolina',
+    pecas: 'Peças',
+    alimentacao: 'Alimentação',
+    reparo_frota: 'Reparos em veículo de frota'
   };
 
   function todayISO() {
@@ -63,6 +71,16 @@
     } catch {
       toast('Memória cheia! Remova fotos antigas ou faça backup.');
     }
+  }
+  function loadGastos() {
+    try {
+      const raw = localStorage.getItem(GASTOS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
+  }
+  function saveGastos(list) {
+    localStorage.setItem(GASTOS_KEY, JSON.stringify(list));
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function brl(v) { return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
@@ -126,7 +144,7 @@
     });
   }
 
-  // Modal
+  // Modal principal
   const modal = document.getElementById('modal');
   const modalTitle = document.getElementById('modalTitle');
   const modalForm = document.getElementById('modalForm');
@@ -155,21 +173,69 @@
     closeModal();
   });
 
+  // Modal rápido de gastos (somente Financeiro)
+  const gastoModal = document.getElementById('modal-gasto-rapido');
+  const gastoForm = document.getElementById('form-gasto-rapido');
+  function openGastoModal(categoria = 'gasolina') {
+    if (!gastoModal) return;
+    document.getElementById('gasto-origem').value = 'finance';
+    document.getElementById('gasto-categoria').value = categoria;
+    document.getElementById('gasto-data').value = todayISO();
+    document.getElementById('gasto-valor').value = '';
+    document.getElementById('gasto-km').value = '';
+    document.getElementById('gasto-modal-titulo').textContent = 'Novo gasto · Financeiro';
+    gastoModal.classList.remove('oculto');
+  }
+  function closeGastoModal() {
+    if (gastoModal) gastoModal.classList.add('oculto');
+  }
+  document.getElementById('gasto-fechar-x')?.addEventListener('click', closeGastoModal);
+  document.getElementById('gasto-cancelar')?.addEventListener('click', closeGastoModal);
+  gastoModal?.addEventListener('click', e => { if (e.target === gastoModal) closeGastoModal(); });
+  gastoForm?.addEventListener('submit', e => {
+    e.preventDefault();
+    const valor = Number(document.getElementById('gasto-valor').value) || 0;
+    const categoria = document.getElementById('gasto-categoria').value;
+    const data = document.getElementById('gasto-data').value || todayISO();
+    const kmRaw = document.getElementById('gasto-km').value;
+    const kmAtual = kmRaw ? Number(kmRaw) : null;
+
+    const list = loadGastos();
+    list.push({ id: uid(), origem: 'finance', categoria, valor, data, kmAtual, status: 'pago' });
+    saveGastos(list);
+
+    // Também registra como Saída no financeiro principal para manter o saldo sincronizado
+    db.finance.unshift({
+      id: uid(),
+      type: 'Saída',
+      desc: `${LABELS_CAT[categoria] || categoria}${kmAtual ? ` · KM ${kmAtual}` : ''}`,
+      value: valor,
+      date: data
+    });
+    saveDB();
+    closeGastoModal();
+    toast('Gasto salvo no Financeiro!');
+    render();
+  });
+
   // Navigation
   const sidebar = document.querySelector('.sidebar');
   document.getElementById('menu').onclick = () => sidebar.classList.toggle('open');
   document.getElementById('quickOrder').onclick = () => openOrderModal();
 
-  document.getElementById('nav').addEventListener('click', e => {
-    const btn = e.target.closest('.nav');
-    if (!btn) return;
-    currentPage = btn.dataset.page;
+  function goToPage(page) {
+    currentPage = page;
     searchTerm = '';
-    document.querySelectorAll('.nav').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('active', b.dataset.page === page));
     document.getElementById('pageTitle').textContent = titles[currentPage] || 'Painel';
     sidebar.classList.remove('open');
     render();
+  }
+
+  document.getElementById('nav').addEventListener('click', e => {
+    const btn = e.target.closest('.nav');
+    if (!btn) return;
+    goToPage(btn.dataset.page);
   });
 
   document.getElementById('today').textContent = new Date().toLocaleDateString('pt-BR', {
@@ -220,9 +286,16 @@
       </div>
       <div class="field"><label>Observações</label><textarea name="notes">${esc(item?.notes)}</textarea></div>
     `, data => {
-      if (item) Object.assign(item, data);
-      else db.clients.unshift({ id: uid(), ...data });
-      saveDB(); toast(item ? 'Cliente atualizado!' : 'Cliente cadastrado!'); render();
+      let clientObj = item;
+      if (clientObj) {
+        Object.assign(clientObj, data);
+      } else {
+        clientObj = { id: uid(), ...data };
+        db.clients.unshift(clientObj);
+      }
+      saveDB();
+      toast(item ? 'Cliente atualizado!' : 'Cliente cadastrado!');
+      render();
     });
     document.getElementById('clientMapsBtn').onclick = () => {
       const addr = document.getElementById('clientAddr').value.trim();
@@ -336,7 +409,6 @@
       saveDB(); render();
     });
 
-    // Campo oculto para saber se o usuário clicou em "Agendar na grade"
     const schedFlag = document.createElement('input');
     schedFlag.type = 'hidden';
     schedFlag.name = 'schedEnabled';
@@ -439,9 +511,11 @@
     };
   }
 
-  function openAgendaModal(item = null, presetDate = null, presetTime = null) {
+  function openAgendaModal(item = null, presetDate = null, presetTime = null, presetClient = null) {
+    const locDefault = presetClient ? [presetClient.address, presetClient.city].filter(Boolean).join(', ') : '';
+    const titleDefault = presetClient ? `Visita · ${presetClient.name}` : '';
     openModal(item ? 'Editar agendamento' : 'Novo agendamento', `
-      <div class="field"><label>Título / Visita *</label><input name="title" required placeholder="Ex.: Visita técnica - João" value="${esc(item?.title)}"></div>
+      <div class="field"><label>Título / Visita *</label><input name="title" required placeholder="Ex.: Visita técnica - João" value="${esc(item?.title || titleDefault)}"></div>
       <div class="form-row">
         <div class="field"><label>Data *</label><input name="date" type="date" required value="${esc(item?.date || presetDate || calAnchor)}"></div>
         <div class="field"><label>Horário</label><input name="time" type="time" value="${esc(item?.time || presetTime || '09:00')}"></div>
@@ -449,11 +523,11 @@
       <div class="field">
         <label>Local / Endereço</label>
         <div class="addr-row">
-          <input name="location" id="agAddr" value="${esc(item?.location)}">
+          <input name="location" id="agAddr" value="${esc(item?.location || locDefault)}">
           <button type="button" class="btn-sm maps" id="agMapsBtn">📍 Maps</button>
         </div>
       </div>
-      <div class="field"><label>Observações</label><textarea name="notes">${esc(item?.notes)}</textarea></div>
+      <div class="field"><label>Observações</label><textarea name="notes">${esc(item?.notes || presetClient?.notes || '')}</textarea></div>
     `, data => {
       if (item) Object.assign(item, data);
       else db.agenda.push({ id: uid(), done: false, ...data });
@@ -554,10 +628,11 @@
           <input type="file" id="importFile" accept=".json" style="display:none">
         </div>
       </div>`;
-    document.getElementById('goOrders').onclick = () => document.querySelector('[data-page="orders"]').click();
-    document.getElementById('goAgenda').onclick = () => document.querySelector('[data-page="agenda"]').click();
+    document.getElementById('goOrders').onclick = () => goToPage('orders');
+    document.getElementById('goAgenda').onclick = () => goToPage('agenda');
     document.getElementById('exportBtn').onclick = () => {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const payload = { ...db, gastosRapidos: loadGastos() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `backup-brendo-${todayISO()}.json`;
@@ -569,8 +644,12 @@
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
       r.onload = () => {
-        try { db = { ...defaultData, ...JSON.parse(r.result) }; saveDB(); render(); toast('Backup restaurado!'); }
-        catch { toast('Arquivo inválido.'); }
+        try {
+          const parsed = JSON.parse(r.result);
+          db = { ...defaultData, ...parsed };
+          if (Array.isArray(parsed.gastosRapidos)) saveGastos(parsed.gastosRapidos);
+          saveDB(); render(); toast('Backup restaurado!');
+        } catch { toast('Arquivo inválido.'); }
       };
       r.readAsText(f);
     };
@@ -592,6 +671,7 @@
           <td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.address)}</small></td>
           <td>${esc(c.phone || '-')}</td><td>${esc(c.city || '-')}</td>
           <td style="white-space:nowrap">
+            <button class="btn-agendar-cliente" data-sched="${c.id}">📅 Agendar</button>
             ${c.address ? `<a class="btn-sm maps" href="${mapsUrl([c.address, c.city].filter(Boolean).join(', '))}" target="_blank">📍 Maps</a> ` : ''}
             <button class="btn-sm" data-edit="${c.id}">Editar</button>
             <button class="btn-sm danger" data-del="${c.id}">Excluir</button>
@@ -601,6 +681,12 @@
     </div>`;
     bindSearch();
     document.getElementById('addBtn').onclick = () => openClientModal();
+    app.querySelectorAll('[data-sched]').forEach(b => b.onclick = () => {
+      const cli = db.clients.find(x => x.id === b.dataset.sched);
+      if (!cli) return;
+      goToPage('agenda');
+      openAgendaModal(null, calAnchor, '09:00', cli);
+    });
     app.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openClientModal(db.clients.find(x => x.id === b.dataset.edit)));
     app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
       if (confirm('Excluir este cliente?')) { db.clients = db.clients.filter(x => x.id !== b.dataset.del); saveDB(); render(); toast('Cliente removido.'); }
@@ -755,7 +841,6 @@
     document.getElementById('viewWeek').onclick = () => { calView = 'week'; renderAgenda(); };
     document.getElementById('addBtn').onclick = () => openAgendaModal(null, calAnchor, '09:00');
 
-    // Clique em um bloco abre a OS vinculada ou o agendamento
     app.querySelectorAll('.gcal-event').forEach(btn => {
       btn.onclick = e => {
         e.stopPropagation();
@@ -769,7 +854,6 @@
       };
     });
 
-    // Clique vazio na grade cria agendamento no horário clicado
     app.querySelectorAll('.gcal-col').forEach(col => {
       col.onclick = e => {
         if (e.target.closest('.gcal-event')) return;
@@ -784,11 +868,35 @@
 
   function renderFinance() {
     const fin = calcFinance();
+    const gastos = loadGastos();
+    const porCat = { gasolina: 0, pecas: 0, alimentacao: 0, reparo_frota: 0 };
+    let totalGastos = 0;
+    gastos.forEach(g => {
+      const v = Number(g.valor) || 0;
+      totalGastos += v;
+      if (porCat[g.categoria] !== undefined) porCat[g.categoria] += v;
+    });
+
     app.innerHTML = `
+      <div class="gasto-atalhos">
+        <button type="button" class="gasto-btn" data-gasto="gasolina">＋ Gasolina</button>
+        <button type="button" class="gasto-btn" data-gasto="pecas">＋ Peças</button>
+        <button type="button" class="gasto-btn" data-gasto="alimentacao">＋ Alimentação</button>
+        <button type="button" class="gasto-btn" data-gasto="reparo_frota">＋ Reparos em veículo de frota</button>
+      </div>
       <div class="stats">
         <div class="stat green"><small>Entradas</small><b>${brl(fin.inSum)}</b></div>
         <div class="stat amber"><small>Saídas</small><b>${brl(fin.outSum)}</b></div>
         <div class="stat blue"><small>Saldo</small><b>${brl(fin.balance)}</b></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Onde estou gastando (${brl(totalGastos)})</h3></div>
+        <div class="gasto-grid">
+          <div><span>Gasolina</span><strong>${brl(porCat.gasolina)}</strong></div>
+          <div><span>Peças</span><strong>${brl(porCat.pecas)}</strong></div>
+          <div><span>Alimentação</span><strong>${brl(porCat.alimentacao)}</strong></div>
+          <div><span>Reparos de frota</span><strong>${brl(porCat.reparo_frota)}</strong></div>
+        </div>
       </div>
       <div class="card">
         <div class="card-head"><h3>Lançamentos</h3>
@@ -807,6 +915,10 @@
           </tr>`).join('')}</tbody>
         </table></div>` : `<div class="empty">Nenhum lançamento financeiro ainda.</div>`}
       </div>`;
+
+    app.querySelectorAll('[data-gasto]').forEach(btn => {
+      btn.onclick = () => openGastoModal(btn.dataset.gasto);
+    });
     document.getElementById('addIn').onclick = () => openFinanceModal('Entrada');
     document.getElementById('addOut').onclick = () => openFinanceModal('Saída');
     app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
