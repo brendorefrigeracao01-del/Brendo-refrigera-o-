@@ -22,9 +22,53 @@
 <main>
 <header><button id="menu" class="mobile-menu">☰</button><div><small id="today"></small><h1 id="pageTitle">Painel</h1></div><button class="primary" id="quickOrder">＋ Nova ordem</button></header>
 <section id="app"></section>
+<section id="resumo-gastos-rapidos" class="gasto-resumo oculto"></section>
 <footer>Brendo Refrigeração · Sistema de gestão</footer>
 </main>
 <div id="modal" class="modal hidden"><div class="dialog"><div class="dialog-head"><h2 id="modalTitle"></h2><button id="closeModal">✕</button></div><form id="modalForm"></form></div></div>
+
+<div id="modal-gasto-rapido" class="gasto-modal oculto" aria-hidden="true">
+  <div class="gasto-modal-box">
+    <div class="gasto-modal-topo">
+      <h3 id="gasto-modal-titulo">Novo gasto</h3>
+      <button type="button" id="gasto-fechar-x" aria-label="Fechar">✕</button>
+    </div>
+    <form id="form-gasto-rapido">
+      <input type="hidden" id="gasto-origem" value="finance" />
+
+      <label>
+        Categoria
+        <select id="gasto-categoria" required>
+          <option value="gasolina">Gasolina</option>
+          <option value="pecas">Peças</option>
+          <option value="alimentacao">Alimentação</option>
+          <option value="reparo_frota">Reparos em veículo de frota</option>
+        </select>
+      </label>
+
+      <label>
+        Valor (R$)
+        <input type="number" id="gasto-valor" step="0.01" min="0.01" required />
+      </label>
+
+      <label>
+        Data
+        <input type="date" id="gasto-data" required />
+      </label>
+
+      <label>
+        KM atual (opcional)
+        <input type="number" id="gasto-km" min="0" placeholder="Ex.: 84320" />
+      </label>
+
+      <div class="gasto-modal-acoes">
+        <button type="button" id="gasto-cancelar">Cancelar</button>
+        <button type="submit" class="primary">Salvar gasto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 <script src="app.js"></script>
 </body></html>
