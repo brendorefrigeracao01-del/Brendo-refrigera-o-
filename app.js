@@ -30,13 +30,25 @@
       return raw ? { ...defaultData, ...JSON.parse(raw) } : structuredClone(defaultData);
     } catch { return structuredClone(defaultData); }
   }
-  function saveDB() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+  function saveDB() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(db));
+    } catch {
+      toast('Memória cheia! Remova fotos antigas ou faça backup.');
+    }
+  }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function brl(v) { return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
   function fmtDate(d) {
     if (!d) return '-';
     const [y, m, day] = d.split('-');
     return day ? `${day}/${m}/${y}` : d;
+  }
+  function nowLabel() {
+    return new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function mapsUrl(addr) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
   }
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -57,6 +69,29 @@
       'Cancelado': 'b-cancelado'
     };
     return `<span class="badge ${map[st] || 'b-orcamento'}">${esc(st)}</span>`;
+  }
+
+  // Comprime imagem antes de salvar no localStorage
+  function compressImage(file, maxW = 900, quality = 0.65) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   }
 
   // Modal
@@ -118,13 +153,24 @@
         <div class="field"><label>WhatsApp / Telefone</label><input name="phone" placeholder="(47) 99999-9999" value="${esc(item?.phone)}"></div>
         <div class="field"><label>Cidade / Bairro</label><input name="city" value="${esc(item?.city)}"></div>
       </div>
-      <div class="field"><label>Endereço</label><input name="address" value="${esc(item?.address)}"></div>
+      <div class="field">
+        <label>Endereço</label>
+        <div class="addr-row">
+          <input name="address" id="clientAddr" placeholder="Rua, número, bairro" value="${esc(item?.address)}">
+          <button type="button" class="btn-sm maps" id="clientMapsBtn">📍 Maps</button>
+        </div>
+      </div>
       <div class="field"><label>Observações</label><textarea name="notes">${esc(item?.notes)}</textarea></div>
     `, data => {
       if (item) Object.assign(item, data);
       else db.clients.unshift({ id: uid(), ...data });
       saveDB(); toast(item ? 'Cliente atualizado!' : 'Cliente cadastrado!'); render();
     });
+    document.getElementById('clientMapsBtn').onclick = () => {
+      const addr = document.getElementById('clientAddr').value.trim();
+      if (!addr) return toast('Digite o endereço primeiro.');
+      window.open(mapsUrl(addr), '_blank');
+    };
   }
 
   function openOrderModal(item = null) {
@@ -132,11 +178,23 @@
       `<option value="${esc(c.name)}" ${item?.client === c.name ? 'selected' : ''}>${esc(c.name)}</option>`
     ).join('');
     const statuses = ['Orçamento', 'Em andamento', 'Aguardando peça', 'Concluído', 'Cancelado'];
-    openModal(item ? 'Editar ordem de serviço' : 'Nova ordem de serviço', `
+
+    // Cópias temporárias de histórico e fotos enquanto o modal está aberto
+    const tempHistory = Array.isArray(item?.history) ? [...item.history] : [];
+    const tempPhotos = Array.isArray(item?.photos) ? [...item.photos] : [];
+
+    openModal(item ? `Editar ${item.code}` : 'Nova ordem de serviço', `
       <div class="field">
         <label>Cliente *</label>
-        <input list="clientsList" name="client" required placeholder="Digite ou selecione" value="${esc(item?.client)}">
+        <input list="clientsList" name="client" id="osClient" required placeholder="Digite ou selecione" value="${esc(item?.client)}">
         <datalist id="clientsList">${clientOpts}</datalist>
+      </div>
+      <div class="field">
+        <label>Endereço do serviço (abre no Google Maps)</label>
+        <div class="addr-row">
+          <input name="address" id="osAddr" placeholder="Rua, número, bairro, cidade" value="${esc(item?.address)}">
+          <button type="button" class="btn-sm maps" id="osMapsBtn">📍 Maps</button>
+        </div>
       </div>
       <div class="field"><label>Equipamento / Serviço *</label><input name="equipment" required placeholder="Ex.: Split 12.000 BTUs - Higienização" value="${esc(item?.equipment)}"></div>
       <div class="field"><label>Defeito relatado / Descrição</label><textarea name="problem">${esc(item?.problem)}</textarea></div>
@@ -147,12 +205,37 @@
         </div>
       </div>
       <div class="field"><label>Data prevista</label><input name="date" type="date" value="${esc(item?.date || new Date().toISOString().slice(0,10))}"></div>
+
+      <div class="os-section">
+        <h4>📝 Histórico do que foi feito</h4>
+        <div class="history-list" id="osHistoryList"></div>
+        <div class="history-add">
+          <input type="text" id="osHistoryInput" placeholder="Ex.: Troca de capacitor, carga de gás...">
+          <button type="button" class="secondary" id="osHistoryAddBtn">＋ Add</button>
+        </div>
+      </div>
+
+      <div class="os-section">
+        <h4>📷 Fotos do serviço</h4>
+        <div class="photo-grid" id="osPhotoGrid"></div>
+        <label class="photo-upload">
+          📷 Tirar / Adicionar foto
+          <input type="file" id="osPhotoInput" accept="image/*" multiple style="display:none">
+        </label>
+      </div>
     `, data => {
       const prevStatus = item?.status;
       if (item) {
-        Object.assign(item, { ...data, value: Number(data.value) || 0 });
+        Object.assign(item, { ...data, value: Number(data.value) || 0, history: tempHistory, photos: tempPhotos });
       } else {
-        item = { id: uid(), code: 'OS-' + String(db.orders.length + 101), ...data, value: Number(data.value) || 0 };
+        item = {
+          id: uid(),
+          code: 'OS-' + String(db.orders.length + 101),
+          ...data,
+          value: Number(data.value) || 0,
+          history: tempHistory,
+          photos: tempPhotos
+        };
         db.orders.unshift(item);
       }
       if (data.status === 'Concluído' && prevStatus !== 'Concluído' && item.value > 0 && !item.billed) {
@@ -168,6 +251,84 @@
       }
       saveDB(); render();
     });
+
+    // Preencher endereço automaticamente ao selecionar cliente cadastrado
+    document.getElementById('osClient').addEventListener('change', e => {
+      const addrInput = document.getElementById('osAddr');
+      if (addrInput.value.trim()) return;
+      const found = db.clients.find(c => c.name.toLowerCase() === e.target.value.trim().toLowerCase());
+      if (found && (found.address || found.city)) {
+        addrInput.value = [found.address, found.city].filter(Boolean).join(', ');
+      }
+    });
+
+    // Abrir endereço no Google Maps
+    document.getElementById('osMapsBtn').onclick = () => {
+      const addr = document.getElementById('osAddr').value.trim();
+      if (!addr) return toast('Digite o endereço primeiro.');
+      window.open(mapsUrl(addr), '_blank');
+    };
+
+    // Renderizar histórico dentro do modal
+    const histListEl = document.getElementById('osHistoryList');
+    function drawHistory() {
+      if (!tempHistory.length) {
+        histListEl.innerHTML = `<div style="font-size:12px;color:var(--muted)">Nenhum registro ainda.</div>`;
+        return;
+      }
+      histListEl.innerHTML = tempHistory.map((h, i) => `
+        <div class="history-item">
+          <div><small>${esc(h.date)}</small>${esc(h.text)}</div>
+          <button type="button" class="btn-sm danger" data-hdel="${i}">×</button>
+        </div>`).join('');
+      histListEl.querySelectorAll('[data-hdel]').forEach(btn => {
+        btn.onclick = () => { tempHistory.splice(Number(btn.dataset.hdel), 1); drawHistory(); };
+      });
+    }
+    drawHistory();
+
+    document.getElementById('osHistoryAddBtn').onclick = () => {
+      const inp = document.getElementById('osHistoryInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      tempHistory.unshift({ date: nowLabel(), text });
+      inp.value = '';
+      drawHistory();
+    };
+
+    // Renderizar fotos dentro do modal
+    const photoGridEl = document.getElementById('osPhotoGrid');
+    function drawPhotos() {
+      photoGridEl.innerHTML = tempPhotos.map((src, i) => `
+        <div class="photo-box">
+          <img src="${src}" alt="Foto OS ${i + 1}" data-view="${i}">
+          <button type="button" class="photo-del" data-pdel="${i}">×</button>
+        </div>`).join('');
+      photoGridEl.querySelectorAll('[data-pdel]').forEach(btn => {
+        btn.onclick = () => { tempPhotos.splice(Number(btn.dataset.pdel), 1); drawPhotos(); };
+      });
+      photoGridEl.querySelectorAll('[data-view]').forEach(img => {
+        img.onclick = () => {
+          const w = window.open('');
+          if (w) w.document.write(`<img src="${img.src}" style="max-width:100%;height:auto">`);
+        };
+      });
+    }
+    drawPhotos();
+
+    document.getElementById('osPhotoInput').onchange = async e => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        try {
+          const dataUrl = await compressImage(f);
+          tempPhotos.push(dataUrl);
+        } catch {
+          toast('Não foi possível ler uma das fotos.');
+        }
+      }
+      e.target.value = '';
+      drawPhotos();
+    };
   }
 
   function openAgendaModal(item = null) {
@@ -177,7 +338,13 @@
         <div class="field"><label>Data *</label><input name="date" type="date" required value="${esc(item?.date || new Date().toISOString().slice(0,10))}"></div>
         <div class="field"><label>Horário</label><input name="time" type="time" value="${esc(item?.time || '09:00')}"></div>
       </div>
-      <div class="field"><label>Local / Endereço</label><input name="location" value="${esc(item?.location)}"></div>
+      <div class="field">
+        <label>Local / Endereço</label>
+        <div class="addr-row">
+          <input name="location" id="agAddr" value="${esc(item?.location)}">
+          <button type="button" class="btn-sm maps" id="agMapsBtn">📍 Maps</button>
+        </div>
+      </div>
       <div class="field"><label>Observações</label><textarea name="notes">${esc(item?.notes)}</textarea></div>
     `, data => {
       if (item) Object.assign(item, data);
@@ -185,6 +352,11 @@
       db.agenda.sort((a,b) => (a.date + a.time).localeCompare(b.date + b.time));
       saveDB(); toast('Agendamento salvo!'); render();
     });
+    document.getElementById('agMapsBtn').onclick = () => {
+      const addr = document.getElementById('agAddr').value.trim();
+      if (!addr) return toast('Digite o endereço primeiro.');
+      window.open(mapsUrl(addr), '_blank');
+    };
   }
 
   function openFinanceModal(type = 'Entrada') {
@@ -195,7 +367,7 @@
           <option ${type === 'Saída' ? 'selected' : ''}>Saída</option>
         </select>
       </div>
-      <div class="field"><label>Descrição *</label><input name="desc" required placeholder="Ex.: Compra de gás R410A / Pagamento OS" ></div>
+      <div class="field"><label>Descrição *</label><input name="desc" required placeholder="Ex.: Compra de gás R410A / Pagamento OS"></div>
       <div class="form-row">
         <div class="field"><label>Valor (R$) *</label><input name="value" type="number" step="0.01" min="0" required></div>
         <div class="field"><label>Data</label><input name="date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
@@ -266,7 +438,7 @@
       </div>
       <div class="card">
         <div class="card-head"><h3>Backup de segurança</h3></div>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Seus dados ficam salvos neste aparelho. Baixe uma cópia quando quiser.</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Seus dados (incluindo fotos e histórico) ficam salvos neste aparelho. Baixe uma cópia quando quiser.</p>
         <div class="toolbar">
           <button class="secondary" id="exportBtn">⬇ Baixar backup (.json)</button>
           <button class="secondary" id="importBtn">⬆ Restaurar backup</button>
@@ -310,7 +482,11 @@
         <tbody>${list.map(c => `<tr>
           <td><b>${esc(c.name)}</b><br><small style="color:var(--muted)">${esc(c.address)}</small></td>
           <td>${esc(c.phone || '-')}</td><td>${esc(c.city || '-')}</td>
-          <td><button class="btn-sm" data-edit="${c.id}">Editar</button> <button class="btn-sm danger" data-del="${c.id}">Excluir</button></td>
+          <td style="white-space:nowrap">
+            ${c.address ? `<a class="btn-sm maps" href="${mapsUrl([c.address, c.city].filter(Boolean).join(', '))}" target="_blank">📍 Maps</a> ` : ''}
+            <button class="btn-sm" data-edit="${c.id}">Editar</button>
+            <button class="btn-sm danger" data-del="${c.id}">Excluir</button>
+          </td>
         </tr>`).join('')}</tbody>
       </table></div>` : `<div class="empty">Nenhum cliente encontrado.</div>`}
     </div>`;
@@ -324,21 +500,37 @@
 
   function renderOrders() {
     const q = searchTerm.toLowerCase();
-    const list = db.orders.filter(o => (o.code + ' ' + o.client + ' ' + o.equipment + ' ' + o.status).toLowerCase().includes(q));
+    const list = db.orders.filter(o => (o.code + ' ' + o.client + ' ' + o.equipment + ' ' + o.status + ' ' + (o.address||'')).toLowerCase().includes(q));
     app.innerHTML = `<div class="card">
       <div class="card-head"><h3>Ordens de serviço (${list.length})</h3>
         <div class="toolbar">
-          <input class="search" id="searchBox" placeholder="Buscar OS, cliente ou status..." value="${esc(searchTerm)}">
+          <input class="search" id="searchBox" placeholder="Buscar OS, cliente ou endereço..." value="${esc(searchTerm)}">
           <button class="primary" id="addBtn">＋ Nova OS</button>
         </div>
       </div>
       ${list.length ? `<div class="table-wrap"><table>
-        <thead><tr><th>Código</th><th>Cliente</th><th>Serviço</th><th>Data</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead>
-        <tbody>${list.map(o => `<tr>
-          <td><b>${esc(o.code)}</b></td><td>${esc(o.client)}</td><td>${esc(o.equipment)}</td>
-          <td>${fmtDate(o.date)}</td><td>${statusBadge(o.status)}</td><td>${brl(o.value)}</td>
-          <td><button class="btn-sm" data-edit="${o.id}">Editar</button> <button class="btn-sm danger" data-del="${o.id}">Excluir</button></td>
-        </tr>`).join('')}</tbody>
+        <thead><tr><th>Código</th><th>Cliente / Endereço</th><th>Serviço</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead>
+        <tbody>${list.map(o => {
+          const histCount = Array.isArray(o.history) ? o.history.length : 0;
+          const photoCount = Array.isArray(o.photos) ? o.photos.length : 0;
+          return `<tr>
+            <td><b>${esc(o.code)}</b><br><small style="color:var(--muted)">${fmtDate(o.date)}</small></td>
+            <td>
+              <b>${esc(o.client)}</b>
+              ${o.address ? `<br><a href="${mapsUrl(o.address)}" target="_blank" style="font-size:12px;color:var(--primary-dark);text-decoration:none">📍 ${esc(o.address)}</a>` : ''}
+            </td>
+            <td>
+              ${esc(o.equipment)}
+              <br><small style="color:var(--muted)">📝 ${histCount} reg. · 📷 ${photoCount} foto(s)</small>
+            </td>
+            <td>${statusBadge(o.status)}</td>
+            <td>${brl(o.value)}</td>
+            <td style="white-space:nowrap">
+              <button class="btn-sm" data-edit="${o.id}">Abrir / Editar</button>
+              <button class="btn-sm danger" data-del="${o.id}">Excluir</button>
+            </td>
+          </tr>`;
+        }).join('')}</tbody>
       </table></div>` : `<div class="empty">Nenhuma ordem de serviço cadastrada.</div>`}
     </div>`;
     bindSearch();
@@ -358,7 +550,8 @@
         <thead><tr><th>Data / Hora</th><th>Visita</th><th>Local</th><th>Status</th><th>Ações</th></tr></thead>
         <tbody>${db.agenda.map(a => `<tr style="${a.done ? 'opacity:.55;text-decoration:line-through' : ''}">
           <td><b>${fmtDate(a.date)}</b><br><small>${esc(a.time)}</small></td>
-          <td>${esc(a.title)}</td><td>${esc(a.location || '-')}</td>
+          <td>${esc(a.title)}</td>
+          <td>${a.location ? `<a href="${mapsUrl(a.location)}" target="_blank" style="color:var(--primary-dark);text-decoration:none">📍 ${esc(a.location)}</a>` : '-'}</td>
           <td><button class="btn-sm ok" data-toggle="${a.id}">${a.done ? 'Feito ✓' : 'Concluir'}</button></td>
           <td><button class="btn-sm" data-edit="${a.id}">Editar</button> <button class="btn-sm danger" data-del="${a.id}">Excluir</button></td>
         </tr>`).join('')}</tbody>
