@@ -59,10 +59,11 @@ footer { text-align: center; padding: 14px; font-size: 12px; color: var(--muted)
 /* Buttons */
 .primary { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s; white-space: nowrap; }
 .primary:hover { background: var(--primary-dark); }
-.secondary { background: #e2e8f0; color: var(--text); border: none; padding: 9px 14px; border-radius: 9px; font-weight: 600; font-size: 13px; cursor: pointer; }
-.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+.secondary { background: #e2e8f0; color: var(--text); border: none; padding: 9px 14px; border-radius: 9px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; border: 1px solid var(--border); background: #fff; cursor: pointer; text-decoration: none; color: var(--text); display: inline-flex; align-items: center; gap: 4px; }
 .btn-sm.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
 .btn-sm.ok { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
+.btn-sm.maps { color: #0369a1; border-color: #bae6fd; background: #e0f2fe; font-weight: 600; }
 
 /* Cards & Grid */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -101,16 +102,34 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: v
 /* Modal */
 .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: grid; place-items: center; padding: 16px; z-index: 60; }
 .modal.hidden { display: none; }
-.dialog { background: #fff; width: 100%; max-width: 480px; border-radius: 14px; padding: 20px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.dialog { background: #fff; width: 100%; max-width: 520px; border-radius: 14px; padding: 20px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .dialog-head h2 { font-size: 18px; }
 .dialog-head button { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); }
 form .field { margin-bottom: 12px; }
 form label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 form input, form select, form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; font-size: 14px; background: #fff; }
-form textarea { min-height: 75px; resize: vertical; }
+form textarea { min-height: 70px; resize: vertical; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* OS History & Photos */
+.addr-row { display: flex; gap: 8px; align-items: center; }
+.addr-row input { flex: 1; }
+.os-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.os-section h4 { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+.history-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; }
+.history-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.history-item small { color: var(--muted); font-size: 11px; display: block; margin-bottom: 2px; }
+.history-add { display: flex; gap: 8px; }
+.history-add input { flex: 1; }
+
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.photo-box { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 1; background: #f8fafc; }
+.photo-box img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
+.photo-del { position: absolute; top: 4px; right: 4px; background: rgba(239,68,68,.92); color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; cursor: pointer; display: grid; place-items: center; }
+.photo-upload { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 9px; padding: 9px 14px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+.photo-upload:hover { background: #e2e8f0; }
 
 /* Toast */
 .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 9px; font-size: 13px; opacity: 0; pointer-events: none; transform: translateY(10px); transition: all .25s; z-index: 80; }
